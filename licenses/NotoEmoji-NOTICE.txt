@@ -1,0 +1,11 @@
+Noto Emoji
+Copyright Google Inc.
+https://github.com/googlefonts/noto-emoji
+
+The character, creature, prop and icon images in public/art/ are Noto Emoji
+SVG files, licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+
+They were taken unchanged from the @iconify-json/noto package by the script
+scripts/extract-art.mjs and renamed for the game. The game only resizes,
+rotates and tints them while it runs.
