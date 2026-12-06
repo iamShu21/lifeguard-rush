@@ -38,4 +38,8 @@ by the game's own code.
 
 ## Sound and music
 
-None yet. Add each sound here with its author, license and link when it goes into `public/audio/`.
+All sound effects, the ocean ambience and the background music are made by the game's own code
+at runtime with the Web Audio API (`src/systems/Synth.js`). There are no sound files.
+That code was written with help from Claude, an AI coding assistant.
+
+If sound files are added to `public/audio/` later, list each one here with its author, license and link.

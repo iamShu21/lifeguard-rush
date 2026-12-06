@@ -1,8 +1,8 @@
 // The game's sounds. Each key is a moment in the game that can play a sound.
 //
 // To add a sound: put the file in public/audio/ and write its path here,
-// for example  fix: 'audio/fix.ogg'.  Keys left as null are simply silent,
-// so the game works with any number of sounds filled in.
+// for example  fix: 'audio/fix.ogg'.  Keys left as null use the sound made
+// by code in src/systems/Synth.js instead.
 //
 // Remember to add every sound's author and license to CREDITS.md.
 

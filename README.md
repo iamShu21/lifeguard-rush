@@ -78,11 +78,13 @@ as an HTML game. To try the build first, run `npm run preview`.
 
 ## Adding sound and music
 
-The game is ready for sound but ships silent, because every sound needs a known author and license.
+Every sound and the music are made by code with the Web Audio API in `src/systems/Synth.js`,
+so the game needs no audio files. Each sound effect is a short recipe there that you can tweak.
+To replace one with a real recording:
 
 1. Put the sound files (`.ogg` or `.mp3`) in `public/audio/`.
 2. Open `src/audio-list.js` and write each file's path next to the moment it belongs to,
-   for example `fix: 'audio/fix.ogg',`. Anything left as `null` stays silent.
+   for example `fix: 'audio/fix.ogg',`. Anything left as `null` uses the code-made sound.
 3. Add each sound's author and license to [CREDITS.md](CREDITS.md).
 
 Good free sources: [Kenney](https://kenney.nl/assets?q=audio) (CC0), or make your own with
@@ -125,7 +127,8 @@ The sand, water, towels, tower and menus are drawn by code in `src/world/BeachWo
 | `src/ui/ui.js` | Shared text styles, panels and buttons |
 | `src/systems/Controls.js` | Keyboard and touch controls |
 | `src/systems/Save.js` | Saves progress and settings in the browser |
-| `src/systems/Sound.js` | Plays sounds and music, skips any that are missing |
+| `src/systems/Sound.js` | Plays sounds and music: a sound file if there is one, otherwise the code-made sound |
+| `src/systems/Synth.js` | Makes every sound effect, the waves and the music with the Web Audio API |
 
 ## Credits
 

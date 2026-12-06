@@ -13,7 +13,7 @@ const LINES = [
   ['Character and prop art', 'Noto Emoji by Google  ·  Apache License 2.0'],
   ['Fonts', 'Lilita One by Juan Montoreano  ·  Fredoka by The Fredoka Project Authors  ·  OFL'],
   ['Game engine', 'Phaser 3 by Phaser Studio  ·  MIT License'],
-  ['Sound and music', 'Listed in CREDITS.md'],
+  ['Sound and music', 'Made by code with the Web Audio API'],
 ];
 
 export default class CreditsScene extends Phaser.Scene {
