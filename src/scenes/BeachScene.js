@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  GAME_WIDTH, GAME_HEIGHT, BEACH, DAYS, EVENTS, COMBO, SUNBATHER_SPOTS, SWIMMER_SPOTS, TOWER,
+  GAME_WIDTH, GAME_HEIGHT, BEACH, DAYS, EVENTS, COMBO, METER, PERKS, SUNBATHER_SPOTS, SWIMMER_SPOTS, TOWER,
 } from '../config.js';
 import BeachWorld from '../world/BeachWorld.js';
 import Player from '../objects/Player.js';
@@ -9,12 +9,14 @@ import Swimmer from '../objects/Swimmer.js';
 import Seagull from '../objects/Seagull.js';
 import Kid from '../objects/Kid.js';
 import Riptide from '../objects/Riptide.js';
+import { createSpecial } from '../objects/Specials.js';
 import Controls from '../systems/Controls.js';
 import { Save } from '../systems/Save.js';
 import { Sound } from '../systems/Sound.js';
 import Hud from '../ui/Hud.js';
 import { DEPTH, popText, pick, text } from '../ui/ui.js';
-import { showIntro, showResults, showGameOver } from '../ui/DayScreens.js';
+import { showIntro, showResults, showGameOver, showPerkPick } from '../ui/DayScreens.js';
+import TimingMeter from '../ui/TimingMeter.js';
 
 // Slide between [start, end] as the day goes on (t: 0 to 1).
 const ramp = ([start, end], t) => Phaser.Math.Linear(start, end, t);
@@ -36,9 +38,19 @@ export default class BeachScene extends Phaser.Scene {
   create() {
     const day = this.day;
     this.run = this.registry.get('run') ?? { total: 0, startDay: this.dayIndex };
+    this.run.perks ??= [];
     this.registry.set('run', this.run);
     this.startTotal = this.run.total;
-    this.timeScale = day.timeScale;
+
+    // Upgrades picked on earlier days.
+    const has = (id) => this.run.perks.includes(id);
+    this.timeScale = day.timeScale * (has('clock') ? 1.2 : 1);
+    this.whistleTotal = EVENTS.whistleCooldown * (has('megaphone') ? 0.5 : 1);
+    this.comboWindow = COMBO.window + (has('handshake') ? 2 : 0);
+    this.fixFun = EVENTS.fixFun * (has('sunglasses') ? 2 : 1);
+    this.speedBonus = EVENTS.speedBonus * (has('clover') ? 2 : 1);
+    this.meterZone = has('clover') ? 1.4 : 1;
+    this.tapsNeeded = has('muscle') ? Math.ceil(EVENTS.drift.taps / 2) : EVENTS.drift.taps;
     this.cameras.main.fadeIn(400, 10, 31, 48);
 
     this.world = new BeachWorld(this);
@@ -62,6 +74,9 @@ export default class BeachScene extends Phaser.Scene {
     this.comboTimer = 0;
     this.rushHour = false;
     this.stats = { fixed: 0, missed: 0, bestCombo: 0 };
+    this.specials = (day.specials ?? []).map((sp) => ({ ...sp }));
+    this.special = null;             // the special event happening now
+    this.meter = null;               // timing meter on screen, if any
 
     // The beachgoers.
     this.sunbathers = SUNBATHER_SPOTS.map(([x, y]) => new Sunbather(this, x, y));
@@ -75,6 +90,9 @@ export default class BeachScene extends Phaser.Scene {
     this.player.onSplash = (x, y) => { this.world.splash.explode(16, x, y); Sound.play(this, 'splash'); };
     this.player.onDash = () => Sound.play(this, 'dash', { volume: 0.6 });
     this.world.player = this.player;
+    if (has('shoes')) this.player.sandSpeed *= 1.2;
+    if (has('goggles')) this.player.waterSpeed *= 1.4;
+    if (has('coffee')) this.player.dashCooldownTime *= 0.5;
 
     // Effects.
     this.burst = this.add.particles(0, 0, 'spark', {
@@ -98,6 +116,7 @@ export default class BeachScene extends Phaser.Scene {
       dayIndex: this.dayIndex, dayLength: day.length, rush: day.rush, whistle: !!day.gulls,
       onPause: () => this.openPause(),
     });
+    this.hud.setPerks(this.run.perks.map((id) => PERKS.find((p) => p.id === id)).filter(Boolean));
     this.controls.setWhistleVisible(!!day.gulls);
     this.hud.update(this.hudState(), 1);
 
@@ -144,8 +163,9 @@ export default class BeachScene extends Phaser.Scene {
     this.updateGulls(dt);
     this.updateKids(dt);
     this.updateRiptides(dt);
+    this.updateSpecials(dt);
     if (this.state !== 'play') return;   // the day may have just ended
-    this.updateHelping();
+    this.updateHelping(dt);
     this.updateCombo(dt);
     this.updateLight();
     this.hud.update(this.hudState(), dt);
@@ -154,8 +174,9 @@ export default class BeachScene extends Phaser.Scene {
   hudState() {
     return {
       fun: this.fun, score: this.score, dayProgress: this.dayProgress,
-      combo: this.combo, comboLeft: this.comboTimer,
+      combo: this.combo, comboLeft: this.comboTimer, comboWindow: this.comboWindow,
       dashLeft: this.player.dashCooldown, whistleLeft: this.whistleCooldown,
+      dashTotal: this.player.dashCooldownTime, whistleTotal: this.whistleTotal,
     };
   }
 
@@ -187,9 +208,14 @@ export default class BeachScene extends Phaser.Scene {
     this.rushHour = true;
     this.cameras.main.flash(300, 255, 210, 90);
     Sound.play(this, 'rush');
-    const banner = text(this, GAME_WIDTH / 2, GAME_HEIGHT / 2 - 20, 'RUSH HOUR!', 'logo', { fontSize: '72px', color: '#ffd23f' })
+    this.banner('RUSH HOUR!', 'Double points until sunset', '#ffd23f');
+  }
+
+  // A big title in the middle of the screen with a line under it.
+  banner(title, subtitle, color) {
+    const banner = text(this, GAME_WIDTH / 2, GAME_HEIGHT / 2 - 20, title, 'logo', { fontSize: '72px', color })
       .setOrigin(0.5).setDepth(DEPTH.overlay).setScale(0.2);
-    const sub = text(this, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 40, 'Double points until sunset', 'hud', { fontSize: '26px' })
+    const sub = text(this, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 40, subtitle, 'hud', { fontSize: '26px' })
       .setOrigin(0.5).setDepth(DEPTH.overlay).setAlpha(0);
     this.tweens.add({ targets: banner, scale: 1, duration: 380, ease: 'Back.Out' });
     this.tweens.add({ targets: sub, alpha: 1, delay: 200, duration: 300 });
@@ -291,6 +317,50 @@ export default class BeachScene extends Phaser.Scene {
     }
   }
 
+  // Special events start part way through the day, one at a time.
+  updateSpecials(dt) {
+    if (!this.special) {
+      const next = this.specials.find((sp) => !sp.started && this.dayProgress >= sp.at);
+      if (next && this.timeLeft > 12) {
+        next.started = true;
+        this.special = createSpecial(this, next.type);
+        this.banner(this.special.title, this.special.subtitle, '#ff8fab');
+        Sound.play(this, 'rush');
+      }
+    }
+    if (!this.special) return;
+    this.special.tick(dt);
+    if (this.special.done) {
+      this.special.cleanup();
+      this.special = null;
+      this.hud.setEvent(null);
+    } else {
+      this.hud.setEvent(this.special.icon, this.special.status());
+    }
+  }
+
+  // Show a timing meter over the lifeguard. onDone(hit) is called with
+  // true for a press in the green zone, false for a miss or no press.
+  startMeter(label, zone, onDone) {
+    this.player.frozen = true;
+    this.meter = {
+      m: new TimingMeter(this, this.player.x, this.player.y - 62, { zone: zone * this.meterZone, label }),
+      onDone,
+    };
+  }
+
+  updateMeter(dt, pressed) {
+    const { m, onDone } = this.meter;
+    this.hud.setPrompt(`${this.actionWord} when the needle is in the green!`);
+    const timedOut = m.update(dt) === 'timeout';
+    if (!pressed && !timedOut) return;
+    const hit = pressed && m.press();
+    this.meter = null;
+    this.player.frozen = false;
+    this.time.delayedCall(pressed ? 250 : 0, () => m.destroy());
+    onDone(hit);
+  }
+
   updateGulls(dt) {
     if (!this.day.gulls) return;
     this.whistleCooldown -= dt;
@@ -315,7 +385,7 @@ export default class BeachScene extends Phaser.Scene {
   }
 
   blowWhistle() {
-    this.whistleCooldown = EVENTS.whistleCooldown;
+    this.whistleCooldown = this.whistleTotal;
     Sound.play(this, 'whistle');
     const wave = this.add.circle(this.player.x, this.player.y, 20).setStrokeStyle(5, 0xffffff, 0.9).setDepth(DEPTH.effects);
     this.tweens.add({ targets: wave, scale: 30, alpha: 0, duration: 550, onComplete: () => wave.destroy() });
@@ -361,22 +431,34 @@ export default class BeachScene extends Phaser.Scene {
 
   // Works out what the lifeguard can help with right now, shows a prompt,
   // and acts when the action button is pressed.
-  updateHelping() {
+  updateHelping(dt) {
     const pressed = this.controls.actionPressed();
     const key = this.actionWord;
     const p = this.player;
 
-    // Carrying a swimmer: bring them back to the sand to finish the rescue.
+    // A timing meter is up: everything waits for it.
+    if (this.meter) {
+      this.updateMeter(dt, pressed);
+      return;
+    }
+
+    // Carrying a swimmer: bring them back to the sand, then revive them
+    // with a well-timed press for bonus points.
     if (this.carrying) {
       this.hud.setPrompt('Carry them back to the sand!');
       if (p.y > BEACH.shoreY + 18) {
         const s = this.carrying;
         this.carrying = null;
-        this.burst.explode(16, s.x, s.y);
+        s.setPosition(p.x + 30, p.y + 4).setAngle(90).setDepth(DEPTH.world + p.y + 4);
         this.world.splash.explode(10, s.x, s.y);
-        this.reward(s.x, s.y - 20, s.problem.timeLeft / s.problem.total);
-        popText(this, s.x, s.y - 50, 'Saved!', '#7ee0ff', 20);
-        s.rest(3);
+        const quick = s.problem.timeLeft / s.problem.total;
+        this.startMeter('Revive!', 0.24, (hit) => {
+          this.burst.explode(hit ? 24 : 12, s.x, s.y);
+          this.reward(s.x, s.y - 20, quick, hit ? METER.reviveBonus : 0);
+          popText(this, s.x, s.y - 50, hit ? 'Perfect revive!' : 'Saved!', hit ? '#ffd23f' : '#7ee0ff', 20);
+          if (hit) this.hearts.explode(6, s.x, s.y - 10);
+          s.rest(3);
+        });
       }
       return;
     }
@@ -392,6 +474,7 @@ export default class BeachScene extends Phaser.Scene {
     this.swimmers.forEach((s) => s.state === 'drift' && consider('drift', s, s));
     if (!this.follower) this.kids.forEach((k) => k.state === 'lost' && consider('kid', k, k));
     if (!p.inWater) this.riptides.forEach((r) => r.active && consider('riptide', r, { x: r.flagSpot.x, y: r.flagSpot.y + 6 }));
+    this.special?.helpOptions().forEach((o) => consider('special', o, o));
 
     if (best?.kind !== 'drift') { this.taps = 0; this.tapTarget = null; }
     if (!best) {
@@ -416,7 +499,7 @@ export default class BeachScene extends Phaser.Scene {
         this.world.splash.explode(5, obj.x, obj.y);
         this.tweens.add({ targets: obj.sprite, scale: obj.sprite.scale * 1.2, duration: 60, yoyo: true });
       }
-      const need = EVENTS.drift.taps;
+      const need = this.tapsNeeded;
       this.hud.setPrompt(`Tap ${key} fast!  ${'●'.repeat(this.taps)}${'○'.repeat(Math.max(0, need - this.taps))}`);
       if (this.taps >= need) {
         this.taps = 0;
@@ -431,6 +514,9 @@ export default class BeachScene extends Phaser.Scene {
         this.follower = obj;
         popText(this, obj.x, obj.y - 40, 'Let\'s find your family!', '#ffffff', 18);
       }
+    } else if (kind === 'special') {
+      this.hud.setPrompt(obj.prompt);
+      if (pressed) obj.act();
     } else if (kind === 'riptide') {
       this.hud.setPrompt(`${key}: plant a warning flag`);
       if (pressed) {
@@ -445,14 +531,14 @@ export default class BeachScene extends Phaser.Scene {
   // Points, Fun and combo for anything fixed. quick: 1 = instantly.
   reward(x, y, quick, extra = 0) {
     this.combo += 1;
-    this.comboTimer = COMBO.window;
+    this.comboTimer = this.comboWindow;
     this.stats.bestCombo = Math.max(this.stats.bestCombo, this.combo);
     this.stats.fixed += 1;
 
     const mult = Math.min(this.combo, COMBO.maxMultiplier) * (this.rushHour ? 2 : 1);
-    const points = (EVENTS.fixPoints + Math.round(EVENTS.speedBonus * Phaser.Math.Clamp(quick, 0, 1)) + extra) * mult;
+    const points = (EVENTS.fixPoints + Math.round(this.speedBonus * Phaser.Math.Clamp(quick, 0, 1)) + extra) * mult;
     this.score += points;
-    this.changeFun(EVENTS.fixFun);
+    this.changeFun(this.fixFun);
     this.burst.explode(12, x, y + 20);
     popText(this, x, y, mult > 1 ? `+${points}  x${mult}` : `+${points}`, mult > 1 ? '#ffd23f' : '#ffffff');
     this.hud.bumpScore();
@@ -492,6 +578,8 @@ export default class BeachScene extends Phaser.Scene {
     this.state = 'end';
     this.player.setVelocity(0, 0);
     this.hud.setPrompt('');
+    this.hud.setEvent(null);
+    if (this.meter) { this.meter.m.destroy(); this.meter = null; }
     this.hud.update(this.hudState(), 1);
     this.rushFrame.clear();
 
@@ -519,8 +607,12 @@ export default class BeachScene extends Phaser.Scene {
 
   // Called by the result screens.
   nextDay() {
-    if (this.dayIndex + 1 >= DAYS.length) this.scene.start('Victory');
-    else this.scene.restart({ day: this.dayIndex + 1 });
+    if (this.dayIndex + 1 >= DAYS.length) { this.scene.start('Victory'); return; }
+    if (this.screenGroup) this.screenGroup.enabled = false;
+    showPerkPick(this, this.run.perks, (perk) => {
+      if (perk) this.run.perks.push(perk.id);
+      this.scene.restart({ day: this.dayIndex + 1 });
+    });
   }
 
   retryDay() {

@@ -68,7 +68,7 @@ export default class VictoryScene extends Phaser.Scene {
     });
 
     const again = button(this, CX - 110, CY + 182, 'PLAY AGAIN', () => {
-      this.registry.set('run', { total: 0, startDay: 0 });
+      this.registry.set('run', { total: 0, startDay: 0, perks: [] });
       this.scene.start('Beach', { day: 0 });
     }, { w: 220 });
     const menu = button(this, CX + 110, CY + 182, 'MENU', () => this.scene.start('Title'), { w: 180, color: UI_COLORS.secondary, darkColor: UI_COLORS.secondaryDark });

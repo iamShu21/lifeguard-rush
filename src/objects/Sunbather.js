@@ -37,9 +37,10 @@ export default class Sunbather extends Phaser.GameObjects.Container {
     return this.problem !== null;
   }
 
-  // Free for a new problem: not in trouble, no lost kid, no gull.
+  // Free for a new problem: not in trouble, no lost kid, no gull, not
+  // waiting for an ice cream.
   get calm() {
-    return !this.problem && !this.kid && !this.gull;
+    return !this.problem && !this.kid && !this.gull && !this.order;
   }
 
   setFace(key) {
@@ -93,7 +94,7 @@ export default class Sunbather extends Phaser.GameObjects.Container {
   tick(dt) {
     if (this.moodTimer > 0) {
       this.moodTimer -= dt;
-      if (this.moodTimer <= 0 && !this.problem && !this.kid) this.setFace(this.gull ? 'face-scream' : this.calmFace);
+      if (this.moodTimer <= 0 && !this.problem && !this.kid && !this.order) this.setFace(this.gull ? 'face-scream' : this.calmFace);
     }
 
     if (this.kid) {

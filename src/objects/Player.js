@@ -31,6 +31,10 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
     this.stepTimer = 0;
     this.wasInWater = false;
     this.frozen = false;
+    // Upgrades can change these.
+    this.sandSpeed = PLAYER.sandSpeed;
+    this.waterSpeed = PLAYER.waterSpeed;
+    this.dashCooldownTime = PLAYER.dashCooldown;
     this.onSplash = null;      // the scene sets this to make a splash effect
     this.onDash = null;
   }
@@ -53,7 +57,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
 
     if (!this.frozen && this.controls.dashPressed() && this.dashReady) {
       this.dashTimer = PLAYER.dashTime;
-      this.dashCooldown = PLAYER.dashCooldown;
+      this.dashCooldown = this.dashCooldownTime;
       this.onDash?.();
     }
 
@@ -63,7 +67,7 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
       this.setVelocity(this.facing.x * speed, this.facing.y * speed);
       this.leaveTrail(dt);
     } else {
-      const speed = this.inWater ? PLAYER.waterSpeed : PLAYER.sandSpeed;
+      const speed = this.inWater ? this.waterSpeed : this.sandSpeed;
       this.setVelocity(dir.x * speed, dir.y * speed);
     }
 

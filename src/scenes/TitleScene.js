@@ -81,7 +81,7 @@ export default class TitleScene extends Phaser.Scene {
     if (this.starting) return;
     this.starting = true;
     this.group.enabled = false;
-    this.registry.set('run', { total: 0, startDay: day });
+    this.registry.set('run', { total: 0, startDay: day, perks: [] });
     this.cameras.main.fadeOut(300, 10, 31, 48);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Beach', { day }));
   }

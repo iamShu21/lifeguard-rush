@@ -14,6 +14,23 @@ export default class Controls {
       action: 'SPACE', dash: 'SHIFT', whistle: 'Q', pause: 'ESC', pause2: 'P',
     });
     this.touch = new TouchPad(scene);
+
+    // Remember key presses as they happen, so a very quick tap still counts
+    // even if the key is let go before the next frame (on slow devices).
+    this.tapped = {};
+    const names = ['action', 'dash', 'whistle', 'pause', 'pause2'];
+    this.onKey = (event) => {
+      for (const n of names) if (event.keyCode === this.keys[n].keyCode && !event.repeat) this.tapped[n] = true;
+    };
+    scene.input.keyboard.on('keydown', this.onKey);
+    scene.events.once('shutdown', () => scene.input.keyboard?.off('keydown', this.onKey));
+  }
+
+  // True once for each press of the named key.
+  took(name) {
+    const was = !!this.tapped[name];
+    this.tapped[name] = false;
+    return was;
   }
 
   // Direction to move, as a vector of length 0 to 1.
@@ -28,24 +45,27 @@ export default class Controls {
   }
 
   actionPressed() {
-    return Phaser.Input.Keyboard.JustDown(this.keys.action) || this.touch.consume('action');
+    return this.took('action') || this.touch.consume('action');
   }
 
   dashPressed() {
-    return Phaser.Input.Keyboard.JustDown(this.keys.dash) || this.touch.consume('dash');
+    return this.took('dash') || this.touch.consume('dash');
   }
 
   whistlePressed() {
-    return Phaser.Input.Keyboard.JustDown(this.keys.whistle) || this.touch.consume('whistle');
+    return this.took('whistle') || this.touch.consume('whistle');
   }
 
   pausePressed() {
-    return Phaser.Input.Keyboard.JustDown(this.keys.pause) || Phaser.Input.Keyboard.JustDown(this.keys.pause2);
+    const a = this.took('pause');
+    const b = this.took('pause2');
+    return a || b;
   }
 
   // Forget any presses that happened while a menu was open.
   clear() {
     Object.values(this.keys).forEach((k) => k.reset());
+    this.tapped = {};
     this.touch.pressed = {};
   }
 

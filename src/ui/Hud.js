@@ -64,6 +64,40 @@ export default class Hud {
     this.promptText = text(scene, cx, GAME_HEIGHT - 28, '', 'body', { fontSize: '19px', color: '#ffffff', fontStyle: '600' })
       .setOrigin(0.5).setDepth(D + 1);
     this.prompt = '';
+
+    // Special event status (under the day clock), hidden until needed.
+    this.eventBg = scene.add.graphics().setDepth(D);
+    this.eventIcon = icon(scene, 0, 78, 'gem', 24).setDepth(D + 1).setVisible(false);
+    this.eventText = text(scene, cx, 78, '', 'hud', { fontSize: '17px', strokeThickness: 0 }).setOrigin(0, 0.5).setDepth(D + 1);
+    this.eventShown = '';
+  }
+
+  // Upgrades owned this summer, as small icons next to the abilities.
+  setPerks(perks) {
+    let x = this.abilities.length * 74 + 34;
+    for (const p of perks) {
+      this.scene.add.circle(x, GAME_HEIGHT - 42, 17, 0x0a1f30, 0.55).setStrokeStyle(2, 0xffd23f, 0.6).setDepth(D);
+      icon(this.scene, x, GAME_HEIGHT - 42, p.icon, 22).setDepth(D + 1);
+      x += 40;
+    }
+  }
+
+  // Show or hide the special event line. iconKey null hides it.
+  setEvent(iconKey, str = '') {
+    const key = iconKey ? `${iconKey}|${str}` : '';
+    if (key === this.eventShown) return;
+    this.eventShown = key;
+    this.eventBg.clear();
+    this.eventIcon.setVisible(!!iconKey);
+    this.eventText.setText(iconKey ? str : '');
+    if (!iconKey) return;
+    this.eventIcon.setTexture(iconKey).setDisplaySize(24, 24);
+    const w = this.eventText.width + 64;
+    const left = GAME_WIDTH / 2 - w / 2;
+    this.eventBg.fillStyle(0xff5a36, 0.85).fillRoundedRect(left, 63, w, 30, 15)
+      .lineStyle(2, 0xffffff, 0.6).strokeRoundedRect(left, 63, w, 30, 15);
+    this.eventIcon.setX(left + 22);
+    this.eventText.setX(left + 42);
   }
 
   ability(x, iconKey, keyLabel) {
@@ -113,7 +147,7 @@ export default class Hud {
 
     if (state.combo >= 2) {
       this.comboText.setText(`COMBO x${Math.min(state.combo, COMBO.maxMultiplier)}`).setVisible(true);
-      this.comboBar.setVisible(true).width = 120 * (state.comboLeft / COMBO.window);
+      this.comboBar.setVisible(true).width = 120 * (state.comboLeft / (state.comboWindow ?? COMBO.window));
     } else {
       this.comboText.setVisible(false);
       this.comboBar.setVisible(false);
@@ -121,7 +155,7 @@ export default class Hud {
 
     // Cooldowns: a dark slice that shrinks as the ability recharges.
     const cds = [state.dashLeft, state.whistleLeft];
-    const totals = [0.8, EVENTS.whistleCooldown];
+    const totals = [state.dashTotal ?? 0.8, state.whistleTotal ?? EVENTS.whistleCooldown];
     this.abilities.forEach((a, i) => {
       const left = Math.max(0, cds[i]) / totals[i];
       a.cover.clear();

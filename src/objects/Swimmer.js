@@ -30,8 +30,9 @@ export default class Swimmer extends Phaser.GameObjects.Container {
     return this.problem !== null;
   }
 
+  // Free for a new problem (alert: being warned about a shark).
   get calm() {
-    return this.state === 'swim' && !this.problem;
+    return this.state === 'swim' && !this.problem && !this.alert;
   }
 
   get texture() {

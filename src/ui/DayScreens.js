@@ -1,4 +1,5 @@
-import { GAME_WIDTH, GAME_HEIGHT, DAYS } from '../config.js';
+import { GAME_WIDTH, GAME_HEIGHT, DAYS, PERKS } from '../config.js';
+import Phaser from 'phaser';
 import { Sound } from '../systems/Sound.js';
 import {
   DEPTH, UI_COLORS, ButtonGroup, button, dimmer, icon, panel, pick, text,
@@ -42,7 +43,8 @@ export function showIntro(scene, onStart) {
   c.add(box);
 
   const lines = day.news.length + (scene.dayIndex === 0 ? 1 : 0);
-  const h = 230 + lines * 74;
+  const row = lines > 2 ? 62 : 74;
+  const h = 226 + lines * row;
   box.add(panel(scene, CX, CY, 620, h));
   const top = CY - h / 2;
   box.add(text(scene, CX, top + 34, `DAY ${scene.dayIndex + 1} OF ${DAYS.length}`, 'h2', { fontSize: '22px', color: '#ff5a36' }).setOrigin(0.5));
@@ -54,7 +56,7 @@ export function showIntro(scene, onStart) {
   for (const item of day.news) {
     box.add(icon(scene, CX - 250, y + 18, item.icon, 46));
     box.add(text(scene, CX - 212, y + 18, item.text, 'body', { fontSize: '18px', wordWrap: { width: 450 } }).setOrigin(0, 0.5));
-    y += 74;
+    y += row;
   }
   if (scene.dayIndex === 0) {
     box.add(icon(scene, CX - 250, y + 18, 'lifeguard-run', 46));
@@ -122,7 +124,7 @@ export function showResults(scene, stars) {
   const retry = button(scene, CX + 45, by, 'RETRY', () => scene.retryDay(), blue);
   const menu = button(scene, CX + 189, by, 'MENU', () => scene.toMenu(), blue);
   box.add([next, retry, menu]);
-  new ButtonGroup(scene, [next, retry, menu], { columns: 3 });
+  scene.screenGroup = new ButtonGroup(scene, [next, retry, menu], { columns: 3 });
   slideIn(scene, box);
 }
 
@@ -146,5 +148,38 @@ export function showGameOver(scene) {
   const menu = button(scene, CX + 110, by, 'MENU', () => scene.toMenu(), { w: 130, color: UI_COLORS.secondary, darkColor: UI_COLORS.secondaryDark });
   box.add([retry, menu]);
   new ButtonGroup(scene, [retry, menu], { columns: 2 });
+  slideIn(scene, box);
+}
+
+// Between days: pick one of three upgrades that lasts the rest of the summer.
+// Calls onPick(perk) once the player has chosen.
+export function showPerkPick(scene, owned, onPick) {
+  const choices = Phaser.Utils.Array.Shuffle(PERKS.filter((p) => !owned.includes(p.id))).slice(0, 3);
+  if (!choices.length) { onPick(null); return; }
+  const c = scene.add.container(0, 0).setDepth(DEPTH.overlay + 20);
+  c.add(dimmer(scene, 0.75));
+  const box = scene.add.container(0, 0);
+  c.add(box);
+  box.add(text(scene, CX, 70, 'PICK AN UPGRADE', 'logo', { fontSize: '50px', strokeThickness: 10 }).setOrigin(0.5));
+  box.add(text(scene, CX, 118, 'It lasts for the rest of the summer.', 'hud', { fontSize: '20px' }).setOrigin(0.5));
+
+  const buttons = choices.map((perk, i) => {
+    const x = CX + (i - (choices.length - 1) / 2) * 250;
+    const y = 290;
+    box.add(panel(scene, x, y, 226, 270));
+    const img = icon(scene, x, y - 78, perk.icon, 70);
+    box.add(img);
+    scene.tweens.add({ targets: img, y: y - 86, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: i * 200 });
+    box.add(text(scene, x, y - 18, perk.name, 'h2', { fontSize: '24px', color: '#ff5a36' }).setOrigin(0.5));
+    box.add(text(scene, x, y + 30, perk.text, 'body', { fontSize: '17px', align: 'center', wordWrap: { width: 196 } }).setOrigin(0.5));
+    const b = button(scene, x, y + 100, 'PICK', () => {
+      group.destroy();
+      Sound.play(scene, 'star');
+      scene.tweens.add({ targets: c, alpha: 0, duration: 200, onComplete: () => { c.destroy(); onPick(perk); } });
+    }, { w: 150, h: 50, fontSize: 22 });
+    box.add(b);
+    return b;
+  });
+  const group = new ButtonGroup(scene, buttons, { columns: 3, start: 1 });
   slideIn(scene, box);
 }

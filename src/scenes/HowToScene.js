@@ -12,7 +12,7 @@ const ENTRIES = [
   ['gull', 'Seagulls  (from Day 2)', 'Run into them, or press Q to blow your whistle.'],
   ['face-cry', 'Lost kids  (from Day 3)', 'Press SPACE to take their hand, then walk them to their worried parent.'],
   ['riptide', 'Riptides  (from Day 4)', 'Stand on the glowing spot on the sand and press SPACE to plant a flag.'],
-  ['star', 'Score big', 'Fast fixes earn a bonus. Chain fixes for up to x5. Rush Hour doubles points!'],
+  ['star', 'Score big', 'Fast fixes and x5 chains score more. Pick an upgrade after each day!'],
 ];
 
 export default class HowToScene extends Phaser.Scene {

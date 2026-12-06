@@ -36,13 +36,30 @@ Fast fixes earn a speed bonus. Fix problems back to back for a combo of up to x5
 The end of each day is Rush Hour, with double points. Each day gives up to 3 stars,
 and finishing a day unlocks the next one.
 
+**Revive mini-game.** After you carry a swimmer back to the sand, a needle swings along a bar.
+Press SPACE while it is in the green zone for a perfect revive and bonus points.
+
+**Special events.** Part way through each day something different happens:
+
+| Event | What to do |
+| --- | --- |
+| Treasure Hunt (Day 1) | Dig up the sparkly spots on the sand with SPACE before time runs out |
+| Ice Cream Truck (Day 2) | Grab an ice cream at the truck and bring it to each sunbather who asks |
+| Shark Alert (Day 3) | Swim to every swimmer and press SPACE to send them to the sand before the shark comes in |
+| Boat in Trouble (Day 4) | Swim close to the sailor, throw the rope with a well-timed SPACE, then tow them to the sand |
+| Summer Festival (Day 5) | Ice cream, a shark and a boat, all in one day |
+
+**Upgrades.** After each day, pick one of three upgrades that lasts for the rest of the summer:
+faster swimming or running, more dashes, a faster whistle, stronger arms, more time on every problem,
+longer combos, more Fun per fix, or a lucky clover. Each summer plays a little differently.
+
 | Day | Name | Length | New today |
 | --- | --- | --- | --- |
-| 1 | Opening Day | 75 s | Sunburn and drifting swimmers |
-| 2 | Snack Attack | 85 s | Seagulls and the whistle |
-| 3 | Family Day | 95 s | Lost kids |
-| 4 | Rough Waters | 100 s | Riptides |
-| 5 | Summer Festival | 110 s | Everything at once, longer Rush Hour |
+| 1 | Opening Day | 75 s | Sunburn and drifting swimmers, Treasure Hunt |
+| 2 | Snack Attack | 85 s | Seagulls and the whistle, Ice Cream Truck |
+| 3 | Family Day | 95 s | Lost kids, Shark Alert |
+| 4 | Rough Waters | 100 s | Riptides, Boat in Trouble |
+| 5 | Summer Festival | 110 s | Everything at once, three events, longer Rush Hour |
 
 Progress, best score, stars and settings are saved in the browser.
 
@@ -84,7 +101,7 @@ The sand, water, towels, tower and menus are drawn by code in `src/world/BeachWo
 | File | What it does |
 | --- | --- |
 | `src/main.js` | Loads the fonts, then starts Phaser with the list of scenes |
-| `src/config.js` | All tuning numbers in one place: speeds, timers, points, beach layout, the five days |
+| `src/config.js` | All tuning numbers in one place: speeds, timers, points, beach layout, the five days, special events, upgrades |
 | `src/scenes/BootScene.js` | Loading bar; loads the art and sound and draws the simple textures |
 | `src/scenes/TitleScene.js` | Main menu and the Choose a Day screen |
 | `src/scenes/BeachScene.js` | One beach day: spawning problems, helping, combos, Fun Meter, score, Rush Hour, sunset |
@@ -101,8 +118,10 @@ The sand, water, towels, tower and menus are drawn by code in `src/world/BeachWo
 | `src/objects/Kid.js` | A lost kid who follows you home |
 | `src/objects/Riptide.js` | A riptide and its warning flag |
 | `src/objects/Marker.js` | The timer bubble over each problem |
+| `src/objects/Specials.js` | The special events: Treasure Hunt, Ice Cream Truck, Shark Alert, Boat in Trouble |
+| `src/ui/TimingMeter.js` | The swinging needle mini-game for revives and rope throws |
 | `src/ui/Hud.js` | Fun Meter, day clock, score, combo and ability cooldowns |
-| `src/ui/DayScreens.js` | Start of day card, results with stars, Beach Closed screen |
+| `src/ui/DayScreens.js` | Start of day card, results with stars, upgrade pick, Beach Closed screen |
 | `src/ui/ui.js` | Shared text styles, panels and buttons |
 | `src/systems/Controls.js` | Keyboard and touch controls |
 | `src/systems/Save.js` | Saves progress and settings in the browser |

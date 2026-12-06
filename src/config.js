@@ -43,6 +43,33 @@ export const EVENTS = {
   whistleCooldown: 15,
 };
 
+// Special events, one or more per day (see src/objects/Specials.js).
+export const SPECIALS = {
+  treasure: { time: 16, spots: 4, points: 150 },
+  icecream: { time: 20, orders: 3, points: 200 },
+  shark: { time: 11, points: 80, penalty: 8 },
+  boat: { time: 24, points: 400, penalty: 15 },
+};
+
+// Timing meter: a needle swings across a bar; press in the green zone.
+export const METER = {
+  reviveBonus: 100,  // extra points for a perfect revive after a rescue
+  speed: 1.5,        // full sweeps per second
+};
+
+// Upgrades the player picks between days. Each can be picked once a summer.
+export const PERKS = [
+  { id: 'goggles', icon: 'perk-goggles', name: 'Swim Goggles', text: 'Swim 40% faster.' },
+  { id: 'shoes', icon: 'perk-shoes', name: 'Running Shoes', text: 'Run 20% faster on the sand.' },
+  { id: 'coffee', icon: 'perk-coffee', name: 'Iced Coffee', text: 'Dash twice as often.' },
+  { id: 'megaphone', icon: 'perk-megaphone', name: 'Megaphone', text: 'Your whistle recharges twice as fast.' },
+  { id: 'muscle', icon: 'perk-muscle', name: 'Strong Arms', text: 'Grab drifting swimmers with half the taps.' },
+  { id: 'clock', icon: 'perk-clock', name: 'Early Warning', text: 'Every problem gives you 20% more time.' },
+  { id: 'handshake', icon: 'perk-handshake', name: 'Team Spirit', text: 'Combos last 2 seconds longer.' },
+  { id: 'sunglasses', icon: 'perk-sunglasses', name: 'Good Vibes', text: 'Every fix adds twice as much Fun.' },
+  { id: 'clover', icon: 'perk-clover', name: 'Lucky Clover', text: 'Wider green zone on timing meters, and bigger speed bonuses.' },
+];
+
 export const COMBO = {
   window: 4,        // seconds to fix the next problem and keep the combo going
   maxMultiplier: 5,
@@ -57,41 +84,50 @@ export const DAYS = [
     name: 'Opening Day', length: 75, rush: 20,
     spawn: [3.0, 1.9], maxActive: [2, 4], timeScale: 1.15,
     gulls: null, kids: null, riptides: null,
+    specials: [{ type: 'treasure', at: 0.35 }],
     news: [
       { icon: 'face-hot', text: 'Sunburned sunbathers: walk over and press SPACE to hand out sunscreen.' },
       { icon: 'swimmer-2', text: 'Swimmers drifting past the buoys: swim out, tap SPACE fast, carry them back to the sand.' },
+      { icon: 'gem', text: 'Special event: Treasure Hunt! Dig up sparkly spots for bonus points.' },
     ],
   },
   {
     name: 'Snack Attack', length: 85, rush: 20,
     spawn: [2.8, 1.7], maxActive: [3, 5], timeScale: 1.05,
     gulls: [8, 4], kids: null, riptides: null,
+    specials: [{ type: 'icecream', at: 0.35 }],
     news: [
       { icon: 'gull', text: 'Seagulls are after everyone\'s snacks! Run into them, or press Q to blow your whistle.' },
+      { icon: 'truck', text: 'Special event: the Ice Cream Truck! Bring ice cream to everyone who asks.' },
     ],
   },
   {
     name: 'Family Day', length: 95, rush: 20,
     spawn: [2.7, 1.6], maxActive: [3, 5], timeScale: 1.0,
     gulls: [9, 5], kids: [16, 10], riptides: null,
+    specials: [{ type: 'shark', at: 0.4 }],
     news: [
       { icon: 'face-cry', text: 'Lost kids wander toward the water. Press SPACE to pick them up, then walk them to the worried parent.' },
+      { icon: 'shark', text: 'Special event: Shark Alert! Get every swimmer out of the water in time.' },
     ],
   },
   {
     name: 'Rough Waters', length: 100, rush: 20,
     spawn: [2.6, 1.5], maxActive: [3, 6], timeScale: 0.95,
     gulls: [9, 5], kids: [20, 13], riptides: [14, 8],
+    specials: [{ type: 'boat', at: 0.35 }],
     news: [
       { icon: 'riptide', text: 'Riptides! Stand on the sand in front of one and press SPACE to plant a warning flag before swimmers get caught.' },
+      { icon: 'sailboat', text: 'Special event: a boat tips over past the buoys. Throw the rope and tow the sailor in.' },
     ],
   },
   {
     name: 'Summer Festival', length: 110, rush: 30,
     spawn: [2.3, 1.2], maxActive: [4, 7], timeScale: 0.9,
     gulls: [7, 3.5], kids: [16, 10], riptides: [12, 7],
+    specials: [{ type: 'icecream', at: 0.2 }, { type: 'shark', at: 0.42 }, { type: 'boat', at: 0.62 }],
     news: [
-      { icon: 'face-party', text: 'The biggest beach party of the summer. Everything at once, and a longer Rush Hour!' },
+      { icon: 'face-party', text: 'The biggest beach party of the summer. Everything at once, three special events and a longer Rush Hour!' },
     ],
   },
 ];

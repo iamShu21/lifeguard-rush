@@ -72,6 +72,22 @@ const ART = {
   'icon-sound': 'speaker-high-volume',
   'icon-mute': 'muted-speaker',
   locked: 'locked',
+  // Upgrades picked between days
+  'perk-goggles': 'goggles',
+  'perk-shoes': 'running-shoe',
+  'perk-coffee': 'hot-beverage',
+  'perk-megaphone': 'megaphone',
+  'perk-muscle': 'flexed-biceps',
+  'perk-clock': 'alarm-clock',
+  'perk-handshake': 'handshake',
+  'perk-sunglasses': 'sunglasses',
+  'perk-clover': 'four-leaf-clover',
+  // Special events
+  shark: 'shark',
+  gem: 'gem-stone',
+  coin: 'coin',
+  shovel: 'shovel',
+  truck: 'delivery-truck',
   dash: 'dashing-away',
 };
 
